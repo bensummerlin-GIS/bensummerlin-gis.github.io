@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rural Land Prices in U.S. Counties, 2022 | Ben Summerlin</title>
+  <style>
+    body { font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; max-width: 860px; margin: 0 auto; padding: 40px 20px; color: #1f2933; line-height: 1.6; }
+    h1 { margin-bottom: 4px; }
+    .tagline { color: #52606d; margin-top: 0; }
+    .card { border: 1px solid #d9e2ec; border-radius: 10px; padding: 20px; margin: 20px 0; }
+    .card h3 { margin-top: 0; }
+    .note { background: #f0f4f8; border-left: 4px solid #829ab1; padding: 12px 16px; border-radius: 6px; }
+    .soon { color: #829ab1; font-style: italic; }
+    figure { margin: 20px 0; }
+    figure img { width: 100%; height: auto; border: 1px solid #d9e2ec; border-radius: 6px; }
+    figcaption { color: #52606d; font-size: 0.9em; margin-top: 6px; }
+    a { color: #0b6e99; }
+    footer { margin-top: 48px; color: #829ab1; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <p><a href="index.html">Back to portfolio</a></p>
+  <h1>Rural Land Prices in Contiguous U.S. Counties, 2022</h1>
+  <p class="tagline">Census of Agriculture land values versus land quality, land cover, water and distance to cities | GEOG 586: Geographic Information Analysis, Penn State | December 2026</p>
+
+  <h2>The question</h2>
+  <p>Farmland value per acre varies widely across the United States. In the rural counties studied here it ranged from $325 per acre to more than $77,000, with a median of $3,912. This project asks how much of that difference land quality, land cover, water and distance to a major city each explain, and where prices run higher or lower than these factors predict.</p>
+  <p>The study area is the 1,984 contiguous U.S. counties where more than half of the 2020 population lived in rural areas. The regression uses the 1,980 of those counties with a published land value. Results are county averages, not values for individual parcels.</p>
+
+  <h2>Main map</h2>
+  <figure>
+    <img src="images/land-value-map-2022.png" alt="County map of the contiguous United States showing the value of agricultural land and buildings per acre in 2022 for 1,984 rural counties, with the highest values in the Corn Belt, along the Mid-Atlantic, and in scattered Pacific Northwest and western mountain counties.">
+    <figcaption>Figure 3. Value of agricultural land and buildings per acre, 2022, for the 1,984 rural counties. Quantile classes. The 4 counties with withheld values are shown in gray. Data: USDA National Agricultural Statistics Service (2024a). Basemap: Esri, HERE, Garmin, FAO, NOAA, USGS, EPA.</figcaption>
+  </figure>
+
+  <h2>Data and methods in plain terms</h2>
+  <p>The dependent variable is the 2022 Census of Agriculture value of agricultural land and buildings, in dollars per acre. Because a few very high-value counties make the raw values strongly right-skewed, I used the natural log. For each county I measured:</p>
+  <ul>
+    <li><strong>Land quality:</strong> the share of land with good soils (non-irrigated land capability classes 1 and 2).</li>
+    <li><strong>Land cover:</strong> the shares of cropland, pasture, shrub, grass and barren land, and wetland.</li>
+    <li><strong>Water:</strong> the share of the county that is inland water, a coastal flag, and perennial stream density.</li>
+    <li><strong>Distance to a city:</strong> straight-line distance to the nearest urban area of 50,000 or more people.</li>
+  </ul>
+  <p>I summarized each dataset by county in ArcGIS Pro using Python (ArcPy). I then fit a hierarchical regression of log land value in R, adding the four groups in a fixed order chosen in advance: soils, land cover, water, then distance. Last, I mapped the model's misses (standardized residuals) and tested whether they cluster in space with Global Moran's I.</p>
+
+  <h2>What I found</h2>
+  <p><strong>Four groups of factors explain 57 percent of the variation.</strong> The full model had an adjusted R squared of 0.571. Good soils alone explained 16.1 percent. Land cover added the most: 0.338 in block order, and still 0.138 entered last. Water added 0.022 and distance to a city 0.051.</p>
+
+  <p><strong>Land cover mattered more than distance to a city.</strong> The largest standardized effect was shrub, grass and barren land (-0.445): each 10 percentage points more of it was associated with about 9.4 percent lower land value. Distance to a city was next (-0.271), with land value about 27 percent lower for each additional 100 km, then cropland (+0.189). Good soils had a positive effect, but a small one (+0.091), because good soil is usually farmed (r = 0.746), so cropland already carries most of what soils explain.</p>
+
+  <p><strong>The model's misses cluster by region.</strong> Global Moran's I on the residuals was 0.602 (4 nearest neighbors, p &lt; 0.001). The largest low misses were Navajo County, Arizona (-3.8), Cibola County, New Mexico (-3.6) and Apache County, Arizona (-3.4), an area with extensive tribal trust land. The largest high miss, Storey County, Nevada (+9.6), rests on an estimate from four farms.</p>
+  <figure>
+    <img src="images/residual-map.png" alt="County map of standardized residuals from the main model, with blue counties where real prices are lower than predicted and red counties where they are higher, and numbered labels 1 to 8 on the largest misses in Arizona, New Mexico, Nevada, Utah, Oregon and Wyoming.">
+    <figcaption>Figure 7. Standardized residuals from the main model by county. Blue counties have real prices lower than the model predicted, red counties higher. Labeled counties: 1 Navajo, AZ; 2 Cibola, NM; 3 Apache, AZ; 4 Storey, NV; 5 Wayne, UT; 6 Emery, UT; 7 Hood River, OR; 8 Teton, WY. Global Moran's I, 4 nearest neighbors: 0.602 (z = 39.74, p &lt; 0.001). Basemap: Esri, HERE, Garmin, FAO, NOAA, USGS, EPA.</figcaption>
+  </figure>
+
+  <p><strong>The clustering points to missing regional factors.</strong> Because nearby counties have similar misses, the p-values are probably too optimistic, and a spatial regression should confirm the result. The clusters suggest factors the model does not measure, such as land ownership, recreation and amenity demand, and differences in farm productivity.</p>
+
+  <h2>Tools</h2>
+  <p>ArcGIS Pro 3.7.2 with Python (ArcPy) for county summaries, the residual map and Moran's I; R 4.6.2 (lm and the car package) for the regression and VIFs; Python (matplotlib) for charts.</p>
+
+  <h2>Full paper</h2>
+  <p><a href="papers/TP_Summerlin.pdf">Read the full paper (PDF, 23 pages)</a></p>
+
+  <h2>Data credits</h2>
+  <ul>
+    <li>County boundaries (2020, 1:500,000), county urban and rural shares (2020) and urban areas: <a href="https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_us_county_500k.zip">U.S. Census Bureau</a>.</li>
+    <li>Land value per acre, 2022 Census of Agriculture: <a href="https://quickstats.nass.usda.gov/">USDA National Agricultural Statistics Service, Quick Stats</a>.</li>
+    <li>Land cover, 2022: <a href="https://doi.org/10.5066/P94UXNTS">U.S. Geological Survey, Annual NLCD Collection 1 (Version 1.2)</a>.</li>
+    <li>Soils: <a href="https://nrcs.app.box.com/v/soils">USDA Natural Resources Conservation Service, gNATSGO</a>.</li>
+    <li>Streams: <a href="https://www.epa.gov/waterdata/nhdplus-national-data">U.S. Environmental Protection Agency and U.S. Geological Survey, NHDPlus Version 2.1</a>.</li>
+    <li>Urban-area locations: <a href="https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_ua_national.zip">U.S. Census Bureau, 2024 Gazetteer files</a>.</li>
+    <li>Basemap on the maps: Esri, HERE, Garmin, FAO, NOAA, USGS, EPA.</li>
+  </ul>
+
+  <footer>Last updated December 2026</footer>
+</body>
+</html>
